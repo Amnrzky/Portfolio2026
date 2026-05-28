@@ -1,128 +1,121 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
-@import "tailwindcss";
+import React, { useRef, useState } from 'react';
+import { motion } from 'motion/react';
 
-@theme {
-  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Space Grotesk", sans-serif;
-  --font-mono: "JetBrains Mono", monospace;
-  
-  --color-cyber-purple: #a855f7;
-  --color-cyber-blue: #22d3ee;
-  --color-cyber-pink: #ec4899;
-  --color-accent-teal: #a7f3d0;
-  --color-dark-bg: #050505;
-  --color-card-dark: #0a0a0c;
+interface ThreeDCardProps {
+  children: React.ReactNode;
+  className?: string;
+  id?: string;
 }
 
-/* Base resets & custom smooth scrolling */
-html, body {
-  background-color: var(--color-dark-bg);
-  color: #fafafa;
-  scroll-behavior: smooth;
-  font-family: var(--font-sans);
-  overflow-x: hidden;
-}
+export default function ThreeDCard({ children, className = '', id }: ThreeDCardProps) {
+  const cardRef = useRef<HTMLDivElement | null>(null);
+  const [rotateX, setRotateX] = useState(0);
+  const [rotateY, setRotateY] = useState(0);
+  const [glowX, setGlowX] = useState(50);
+  const [glowY, setGlowY] = useState(50);
+  const [isHovered, setIsHovered] = useState(false);
 
-/* Hide default cursor on desktop when using custom follow particle, but keep default for interactivity fallback */
-@media (min-width: 1024px) {
-  .custom-cursor-active {
-    cursor: none;
-  }
-}
+  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    const card = cardRef.current;
+    if (!card) return;
 
-/* Selection aesthetics */
-::selection {
-  background-color: rgba(168, 85, 247, 0.35);
-  color: #ffffff;
-}
+    const rect = card.getBoundingClientRect();
+    const width = rect.width;
+    const height = rect.height;
 
-/* Glassmorphism Presets inspired by Professional Polish code: bg-white/[0.03] border-white/10 */
-.glass-panel {
-  background: rgba(255, 255, 255, 0.03);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  transition: border-color 0.4s ease, box-shadow 0.4s ease;
-}
+    // Calculate mouse position relative to card boundaries
+    const mouseX = e.clientX - rect.left;
+    const mouseY = e.clientY - rect.top;
 
-.glass-panel:hover {
-  border-color: rgba(34, 211, 238, 0.3);
-}
+    // Convert to percentage values (-0.5 to 0.5)
+    const normX = mouseX / width - 0.5;
+    const normY = mouseY / height - 0.5;
 
-.glass-panel-heavy {
-  background: rgba(5, 5, 5, 0.85);
-  backdrop-filter: blur(24px);
-  -webkit-backdrop-filter: blur(24px);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-}
+    // Calculate dynamic rotation degrees
+    const maxRotation = 12; // Maximum tilt angle
+    const rotX = -normY * maxRotation;
+    const rotY = normX * maxRotation;
 
-.glass-btn {
-  background: rgba(255, 255, 255, 0.04);
-  backdrop-filter: blur(8px);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-}
+    setRotateX(rotX);
+    setRotateY(rotY);
 
-.glass-btn:hover {
-  background: rgba(255, 255, 255, 0.09);
-  border-color: rgba(34, 211, 238, 0.5);
-  box-shadow: 0 0 25px rgba(34, 211, 238, 0.15);
-}
+    // Calculate glow highlight position percentages
+    const pctX = (mouseX / width) * 100;
+    const pctY = (mouseY / height) * 100;
+    setGlowX(pctX);
+    setGlowY(pctY);
+  };
 
-/* Static Animated Noise effect overlay */
-.noise-overlay {
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.02'/%3E%3C/svg%3E");
-}
+  const handleMouseEnter = () => {
+    setIsHovered(true);
+  };
 
-/* Futuristic scrollbar customization */
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
+  const handleMouseLeave = () => {
+    setIsHovered(false);
+    setRotateX(0);
+    setRotateY(0);
+    setGlowX(50);
+    setGlowY(50);
+  };
 
-::-webkit-scrollbar-track {
-  background: #050505;
-}
+  return (
+    <div
+      ref={cardRef}
+      onMouseMove={handleMouseMove}
+      onMouseEnter={handleMouseEnter}
+      onMouseLeave={handleMouseLeave}
+      className={`relative transition-all duration-300 ease-out preserve-3d cursor-pointer ${className}`}
+      style={{
+        perspective: '1000px',
+      }}
+      id={id}
+    >
+      <motion.div
+        className="w-full h-full rounded-2xl glass-panel relative p-[1px] overflow-hidden"
+        animate={{
+          rotateX: rotateX,
+          rotateY: rotateY,
+          scale: isHovered ? 1.02 : 1,
+        }}
+        transition={{
+          type: 'spring',
+          stiffness: 300,
+          damping: 25,
+          mass: 0.5,
+        }}
+        style={{
+          transformStyle: 'preserve-3d',
+        }}
+      >
+        {/* Dynamic inner shiny grid/gradient shadow effect */}
+        <div 
+          className="absolute inset-0 transition-opacity duration-500 rounded-2xl pointer-events-none"
+          style={{
+            background: `radial-gradient(circle 350px at ${glowX}% ${glowY}%, rgba(139, 92, 246, 0.12), transparent 80%)`,
+            opacity: isHovered ? 1 : 0,
+          }}
+        />
 
-::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.08);
-  border-radius: 3px;
-}
+        {/* Dynamic subtle white spotlight border effect */}
+        <div 
+          className="absolute inset-0 transition-opacity duration-300 pointer-events-none rounded-2xl"
+          style={{
+            background: `radial-gradient(circle 120px at ${glowX}% ${glowY}%, rgba(255, 255, 255, 0.12), transparent 90%)`,
+            opacity: isHovered ? 0.8 : 0,
+          }}
+        />
 
-::-webkit-scrollbar-thumb:hover {
-  background: rgba(168, 85, 247, 0.4);
+        {/* Content Wrapper targeting 3D depth shift for inner items */}
+        <div 
+          className="relative rounded-2xl w-full h-full z-10"
+          style={{
+            transform: isHovered ? 'translateZ(30px)' : 'translateZ(0px)',
+            transition: 'transform 0.3s ease-out',
+          }}
+        >
+          {children}
+        </div>
+      </motion.div>
+    </div>
+  );
 }
-
-/* Custom gorgeous glow overlays corresponding to Drake.Studio theme specs */
-.glow-spot-indigo {
-  filter: blur(120px);
-  opacity: 0.18;
-  background: radial-gradient(circle, rgba(147, 51, 234, 0.25) 0%, transparent 70%);
-}
-
-.glow-spot-cyan {
-  filter: blur(120px);
-  opacity: 0.18;
-  background: radial-gradient(circle, rgba(6, 182, 212, 0.25) 0%, transparent 70%);
-}
-
-.glow-spot-pink {
-  filter: blur(100px);
-  opacity: 0.14;
-  background: radial-gradient(circle, rgba(236, 72, 153, 0.2) 0%, transparent 70%);
-}
-
-/* Custom orbit lines */
-.orbit-path {
-  border: 1px dashed rgba(255, 255, 255, 0.06);
-}
-
-/* Animated Gradient Borders using background-origin */
-.animated-border {
-  position: relative;
-  border-radius: 12px;
-  background: linear-gradient(#0a0a0c, #0a0a0c) padding-box,
-              linear-gradient(to right, #a855f7, #22d3ee, #ec4899) border-box;
-  border: 1px solid transparent;
-}
-
